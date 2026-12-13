@@ -1,0 +1,29 @@
+1 ICON "icon.ico"
+3 ICON "icon.ico"
+1 24 "app.manifest"
+
+1 VERSIONINFO
+FILEVERSION 1,2,0,19
+PRODUCTVERSION 1,2,0,19
+FILEOS 0x40004
+FILETYPE 0x1
+{
+  BLOCK "StringFileInfo"
+  {
+    BLOCK "080404B0"
+    {
+      VALUE "CompanyName", "Personal"
+      VALUE "FileDescription", "收藏品管理系统"
+      VALUE "FileVersion", "1.2.19"
+      VALUE "InternalName", "collectibles-manager"
+      VALUE "OriginalFilename", "收藏品管理.exe"
+      VALUE "ProductName", "收藏品管理"
+      VALUE "ProductVersion", "1.2.19"
+      VALUE "LegalCopyright", "Personal use"
+    }
+  }
+  BLOCK "VarFileInfo"
+  {
+    VALUE "Translation", 0x0804, 1200
+  }
+}

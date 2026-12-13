@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#1b2230" />
+  <title>收藏品管理</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">藏</div>
+        <div class="brand-text">
+          <strong>收藏品管理</strong>
+          <span>COLLECTION LEDGER</span>
+        </div>
+      </div>
+      <nav class="nav">
+        <a href="#/dashboard" data-nav="dashboard"><span class="nav-ico">◈</span><span>尾款看板</span></a>
+        <a href="#/items" data-nav="items"><span class="nav-ico">▦</span><span>收藏品库</span></a>
+        <a href="#/items/new" data-nav="new"><span class="nav-ico">＋</span><span>新增收藏</span></a>
+        <a href="#/settings" data-nav="settings"><span class="nav-ico">⚙</span><span>设置</span></a>
+      </nav>
+      <div class="sidebar-foot">
+        <div id="side-outstanding" class="side-outstanding"><span>待付</span><strong>—</strong></div>
+        <div class="side-hint">数据保存在本机</div>
+      </div>
+    </aside>
+    <main class="main">
+      <div id="view" class="view"></div>
+    </main>
+  </div>
+  <div id="toast" class="toast-wrap"></div>
+  <div id="modal-root"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
