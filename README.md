@@ -108,16 +108,23 @@ settings（rate_mode, lan_enabled, lan_port, lan_token, ...）
 ## API 摘要
 
 ```
-GET    /api/items?q=&status=&brand=&ip=&category=&sort=
+GET    /api/health
+GET    /api/items
+       参数：q, status, brand, ip, category, scale, channel, tag,
+             purchaseType, priceMin, priceMax, dateField, dateFrom, dateTo, sort
 POST   /api/items
+PUT    /api/items/order
+POST   /api/items/bulk-rename
 GET    /api/items/{id}
 PUT    /api/items/{id}
 DELETE /api/items/{id}
 POST   /api/items/{id}/payments
+POST   /api/items/{id}/images
+POST   /api/items/{id}/screenshot
 PUT    /api/payments/{id}
 DELETE /api/payments/{id}
-POST   /api/items/{id}/images
 DELETE /api/images/{id}
+PUT    /api/images/{id}/primary
 GET    /media/{filename}
 GET    /api/stats
 GET    /api/meta
@@ -132,6 +139,35 @@ POST   /api/backup
 GET    /api/backups
 GET    /api/export.csv
 POST   /api/export
+```
+
+排序参数 `sort` 支持：
+
+```
+updated, created, name, name_desc, price, price_asc,
+preorder_desc, preorder_asc, arrival_desc, release_asc,
+actual_ship_desc, status, category, brand, ip, scale, manual
+```
+
+## 版本管理
+
+- Git 仓库：https://github.com/Charlie5101/collectibles-manager
+- 默认分支：`main`
+- 版本标签：`v1.2.19`
+- GitHub Releases：https://github.com/Charlie5101/collectibles-manager/releases
+
+`dist/`、`data/`、`.devdata/`、生成的 syso 和图标、日志、exe/zip 都不进入 Git 仓库。
+发布新版本时：
+
+```bash
+go test ./...
+VERSION=x.y.z ./scripts/build-windows.sh
+git add .
+git commit -m "feat: ..."
+git tag -a vx.y.z -m "收藏品管理 x.y.z"
+git push
+git push origin vx.y.z
+gh release create vx.y.z dist/... --title "vx.y.z"
 ```
 
 ## 数据安全
