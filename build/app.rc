@@ -3,8 +3,8 @@
 1 24 "app.manifest"
 
 1 VERSIONINFO
-FILEVERSION 1,2,0,19
-PRODUCTVERSION 1,2,0,19
+FILEVERSION 1,2,0,20
+PRODUCTVERSION 1,2,0,20
 FILEOS 0x40004
 FILETYPE 0x1
 {
@@ -14,11 +14,11 @@ FILETYPE 0x1
     {
       VALUE "CompanyName", "Personal"
       VALUE "FileDescription", "收藏品管理系统"
-      VALUE "FileVersion", "1.2.19"
+      VALUE "FileVersion", "1.2.20"
       VALUE "InternalName", "collectibles-manager"
       VALUE "OriginalFilename", "收藏品管理.exe"
       VALUE "ProductName", "收藏品管理"
-      VALUE "ProductVersion", "1.2.19"
+      VALUE "ProductVersion", "1.2.20"
       VALUE "LegalCopyright", "Personal use"
     }
   }

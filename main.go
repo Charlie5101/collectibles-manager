@@ -17,7 +17,7 @@ import (
 )
 
 // version is overridden at build time with -ldflags "-X main.version=...".
-var version = "1.2.19"
+var version = "1.2.20"
 
 func main() {
 	dataFlag := flag.String("data", "", "数据目录（默认：exe 同级 data/，不可写时使用用户配置目录）")

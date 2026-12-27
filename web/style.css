@@ -94,6 +94,16 @@ button { font-family: inherit; }
 .sidebar-foot { margin-top: auto; padding: 14px 10px 4px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
 .side-outstanding { display: flex; justify-content: space-between; align-items: baseline; color: #9aa3b1; font-size: 12px; }
 .side-outstanding strong { color: #f0d9a8; font-size: 15px; font-weight: 600; }
+.amount-toggle {
+  margin-top: 10px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 7px 10px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04); color: #c8d0dc; font-size: 11.5px; cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.amount-toggle:hover { background: rgba(255, 255, 255, 0.09); color: #fff; }
+.eye-icon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+.eye-icon .eye-slash { display: none; }
+.is-hidden .eye-icon .eye-slash { display: block; }
 .side-hint { margin-top: 6px; font-size: 10px; color: #6f7886; letter-spacing: 0.4px; }
 
 /* ---------- main ---------- */

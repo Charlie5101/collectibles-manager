@@ -17,10 +17,19 @@ const state = {
     priceMin: '', priceMax: '', dateField: '', dateFrom: '', dateTo: '', sort: 'updated', purchaseType: '',
   },
   itemDraft: null,
+  amountsHidden: readAmountsHidden(),
   stats: null,
   currentItem: null,
   screenshotting: false,
 };
+
+function readAmountsHidden() {
+  try {
+    return localStorage.getItem('amountsHidden') === '1';
+  } catch (e) {
+    return false;
+  }
+}
 
 const $ = (sel, root = document) => root.querySelector(sel);
 
@@ -38,16 +47,80 @@ function num(value) {
   return Number.isFinite(n) ? n : 0;
 }
 
-function fmt(n) {
+function fmtValue(n) {
   const v = num(n);
   return '¥' + v.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-function fmtShort(n) {
+function fmtShortValue(n) {
   const v = num(n);
   if (Math.abs(v) >= 10000) return '¥' + (v / 10000).toFixed(1) + '万';
   if (Math.abs(v) >= 1000) return '¥' + v.toLocaleString('zh-CN', { maximumFractionDigits: 0 });
   return '¥' + v.toFixed(0);
+}
+
+function fmt(n) {
+  if (state.amountsHidden) return '¥ ••••';
+  return fmtValue(n);
+}
+
+function fmtShort(n) {
+  if (state.amountsHidden) return '¥••••';
+  return fmtShortValue(n);
+}
+
+function fmtAlways(n) {
+  return fmtValue(n);
+}
+
+function fmtForeign(currency, amount, options = {}) {
+  const code = currency || 'CNY';
+  if (state.amountsHidden) return code + ' ••••';
+  return code + ' ' + num(amount).toLocaleString('zh-CN', options);
+}
+
+function eyeIconSVG() {
+  return `<svg class="eye-icon" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/>
+    <circle cx="12" cy="12" r="3"/>
+    <line class="eye-slash" x1="3" y1="3" x2="21" y2="21"/>
+  </svg>`;
+}
+
+function amountToggleButton() {
+  const label = state.amountsHidden ? '显示金额' : '隐藏金额';
+  return `<button class="btn btn-ghost amount-toggle-btn${state.amountsHidden ? ' is-hidden' : ''}" type="button" data-amount-toggle onclick="toggleAmountsHidden()" title="${label}" aria-pressed="${state.amountsHidden ? 'true' : 'false'}">${eyeIconSVG()}<span data-amount-toggle-label>${label}</span></button>`;
+}
+
+function syncAmountToggleUI() {
+  document.querySelectorAll('[data-amount-toggle]').forEach((btn) => {
+    btn.classList.toggle('is-hidden', state.amountsHidden);
+    btn.title = state.amountsHidden ? '显示金额' : '隐藏金额';
+    btn.setAttribute('aria-pressed', state.amountsHidden ? 'true' : 'false');
+    const label = btn.querySelector('[data-amount-toggle-label]');
+    if (label) label.textContent = state.amountsHidden ? '显示金额' : '隐藏金额';
+  });
+}
+
+async function toggleAmountsHidden() {
+  state.amountsHidden = !state.amountsHidden;
+  try { localStorage.setItem('amountsHidden', state.amountsHidden ? '1' : '0'); } catch (e) { /* ignore */ }
+  syncAmountToggleUI();
+  const hash = (location.hash || '#/dashboard').replace(/^#/, '');
+  const parts = hash.split('/').filter(Boolean);
+  if (parts[0] === 'dashboard') {
+    await renderDashboard({ silent: true });
+  } else if (parts[0] === 'items' && !parts[1]) {
+    await loadItemGrid({ silent: true });
+    if (state.stats) updateSidebar(state.stats); else await updateSidebar();
+  } else if (parts[0] === 'items' && parts[1] && /^\d+$/.test(parts[1]) && !parts[2]) {
+    await renderDetail(parts[1], { silent: true });
+    if (state.stats) updateSidebar(state.stats); else await updateSidebar();
+  } else if (state.stats) {
+    updateSidebar(state.stats);
+  } else {
+    await updateSidebar();
+  }
 }
 
 function pct(n) {
@@ -398,7 +471,7 @@ function dueList(rows) {
       </div>
       <div class="due-amount">
         <strong class="${overdue ? 'red' : (delayed ? 'gold' : '')}">${fmt(row.amountCny)}</strong>
-        <span>${h(row.currency)} ${row.amount.toLocaleString('zh-CN')}</span>
+        <span>${h(fmtForeign(row.currency, row.amount))}</span>
       </div>
     </div>`;
   }).join('') + '</div>';
@@ -519,6 +592,7 @@ async function renderDashboard(options = {}) {
         </div>
         <div class="page-actions">
           <button class="btn btn-ghost" onclick="refreshRatesAndReload()">更新汇率</button>
+          ${amountToggleButton()}
           <a class="btn btn-primary" href="#/items/new">＋ 新增收藏</a>
         </div>
       </div>
@@ -672,6 +746,7 @@ function renderItemsShell() {
       </div>
       <div class="page-actions">
         <button class="btn btn-ghost" type="button" onclick="openBulkRename()">批量修改</button>
+        ${amountToggleButton()}
         <a class="btn btn-primary" href="#/items/new">＋ 新增收藏</a>
       </div>
     </div>
@@ -1232,7 +1307,7 @@ async function renderDetail(id, options = {}) {
       return `<tr>
         <td>${kindBadge(p.kind)}</td>
         <td><div>${h(p.label || kindLabel(p.kind))}</div>${p.note ? `<div class="small muted">${h(p.note)}</div>` : ''}</td>
-        <td class="num"><div class="mono">${h(p.currency)} ${num(p.amount).toLocaleString('zh-CN', { maximumFractionDigits: 2 })}</div><div class="small muted">≈ ${fmt(p.amountCny)}</div></td>
+        <td class="num"><div class="mono">${h(fmtForeign(p.currency, p.amount, { maximumFractionDigits: 2 }))}</div><div class="small muted">≈ ${fmt(p.amountCny)}</div></td>
         <td class="small nowrap">${p.status === 'paid' ? `实付 ${h(p.paidDate || '—')}` : `应付 <span class="${overdue ? 'red' : (delayed ? 'gold' : '')}">${h(p.dueDate || '未设置')}</span>${dueText}${delayed ? `<div class="small gold">${h(p.dateMissing ? '未设实际出货日期 · 暂不计逾期' : '延期至 ' + (p.effectiveDue || '待定'))}</div>` : ''}${overdue ? `<div class="small red">${h(dueLabel(p.effectiveDue))}</div>` : ''}`}</td>
         <td>${p.status === 'paid' ? '<span class="badge status-arrived">已付</span>' : (delayed ? '<span class="badge status-balance_due">延期</span>' : (overdue ? '<span class="badge status-cancelled">逾期</span>' : '<span class="badge status-balance_due">未付</span>'))}</td>
         <td><div class="row-actions">
@@ -1259,6 +1334,7 @@ async function renderDetail(id, options = {}) {
         </div>
         <div class="page-actions">
           <button class="btn btn-primary" onclick="openPaymentModal(${item.id}, null)">＋ 添加款项</button>
+          ${amountToggleButton()}
           <a class="btn btn-ghost" href="#/items/${item.id}/edit">编辑资料</a>
           <button class="btn btn-danger" onclick="deleteItem(${item.id})">删除</button>
         </div>
@@ -1337,7 +1413,7 @@ async function renderDetail(id, options = {}) {
             ${infoRow('实际出货日期', item.actualShipDate)}
             ${infoRow('尾款逾期起算', effectiveText)}
             ${infoRow('到货日期', item.arrivalDate)}
-            ${infoRow('官方价', item.officialPrice ? `${item.officialCurrency} ${num(item.officialPrice).toLocaleString('zh-CN')} ≈ ${fmt(m.officialCny)}` : '—')}
+            ${infoRow('官方价', item.officialPrice ? `${fmtForeign(item.officialCurrency, item.officialPrice)} ≈ ${fmt(m.officialCny)}` : '—')}
             ${infoRow('标签', item.tags)}
             ${infoRow('备注', item.note)}
           </div>
@@ -1594,7 +1670,7 @@ async function openPaymentModal(itemId, paymentId, presetKind) {
     const c = currencyOf(currency.value);
     hint.textContent = `${c.code} 当前汇率 ${c.rateToCny}，录入时快照可手动调整`;
     const value = num(amountInput.value) * (num(rateInput.value) || 0);
-    preview.textContent = value > 0 ? fmt(value) : '—';
+    preview.textContent = value > 0 ? fmtAlways(value) : '—';
   };
   currency.onchange = () => {
     rateInput.value = currencyOf(currency.value).rateToCny;
@@ -1728,7 +1804,7 @@ async function renderItemForm(id) {
   const cnyLabel = document.getElementById('official-cny');
   const refreshOfficial = () => {
     const value = num(priceInput.value) * (currencyOf(currencySelect.value).rateToCny || 1);
-    cnyLabel.textContent = value > 0 ? fmt(value) : '—';
+    cnyLabel.textContent = value > 0 ? fmtAlways(value) : '—';
   };
   priceInput.addEventListener('input', refreshOfficial);
   currencySelect.addEventListener('change', refreshOfficial);
@@ -2246,4 +2322,5 @@ async function deleteCurrency(code) {
  * boot
  * ------------------------------------------------------------------ */
 document.addEventListener('paste', handlePaste);
+syncAmountToggleUI();
 updateSidebar();
