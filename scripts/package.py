@@ -6,7 +6,7 @@ import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIST = os.path.join(ROOT, "dist")
-VERSION = sys.argv[1] if len(sys.argv) > 1 else "1.2.20"
+VERSION = sys.argv[1] if len(sys.argv) > 1 else "1.2.21"
 
 EXE = os.path.join(DIST, "收藏品管理.exe")
 GUIDE = os.path.join(ROOT, "build", "使用说明.txt")

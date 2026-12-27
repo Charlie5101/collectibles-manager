@@ -60,12 +60,12 @@ function fmtShortValue(n) {
 }
 
 function fmt(n) {
-  if (state.amountsHidden) return '¥ ••••';
+  if (state.amountsHidden) return '¥ ****';
   return fmtValue(n);
 }
 
 function fmtShort(n) {
-  if (state.amountsHidden) return '¥••••';
+  if (state.amountsHidden) return '¥****';
   return fmtShortValue(n);
 }
 
@@ -75,30 +75,16 @@ function fmtAlways(n) {
 
 function fmtForeign(currency, amount, options = {}) {
   const code = currency || 'CNY';
-  if (state.amountsHidden) return code + ' ••••';
+  if (state.amountsHidden) return code + ' ****';
   return code + ' ' + num(amount).toLocaleString('zh-CN', options);
-}
-
-function eyeIconSVG() {
-  return `<svg class="eye-icon" viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/>
-    <circle cx="12" cy="12" r="3"/>
-    <line class="eye-slash" x1="3" y1="3" x2="21" y2="21"/>
-  </svg>`;
-}
-
-function amountToggleButton() {
-  const label = state.amountsHidden ? '显示金额' : '隐藏金额';
-  return `<button class="btn btn-ghost amount-toggle-btn${state.amountsHidden ? ' is-hidden' : ''}" type="button" data-amount-toggle onclick="toggleAmountsHidden()" title="${label}" aria-pressed="${state.amountsHidden ? 'true' : 'false'}">${eyeIconSVG()}<span data-amount-toggle-label>${label}</span></button>`;
 }
 
 function syncAmountToggleUI() {
   document.querySelectorAll('[data-amount-toggle]').forEach((btn) => {
     btn.classList.toggle('is-hidden', state.amountsHidden);
     btn.title = state.amountsHidden ? '显示金额' : '隐藏金额';
+    btn.setAttribute('aria-label', state.amountsHidden ? '显示金额' : '隐藏金额');
     btn.setAttribute('aria-pressed', state.amountsHidden ? 'true' : 'false');
-    const label = btn.querySelector('[data-amount-toggle-label]');
-    if (label) label.textContent = state.amountsHidden ? '显示金额' : '隐藏金额';
   });
 }
 
@@ -225,6 +211,7 @@ const ITEM_DRAFT_FIELDS = [
   ...ITEM_BASE_FIELDS,
   'depositAmount', 'balanceAmount', 'paymentCurrency', 'balanceStatus', 'balanceDueDate', 'balancePaidDate', 'paymentNote',
   'fullAmount', 'fullStatus', 'fullCurrency', 'fullDate', 'fullNote',
+  'shippingAmount', 'shippingStatus', 'shippingDate',
 ];
 
 function collectItemDraft(form) {
@@ -592,7 +579,6 @@ async function renderDashboard(options = {}) {
         </div>
         <div class="page-actions">
           <button class="btn btn-ghost" onclick="refreshRatesAndReload()">更新汇率</button>
-          ${amountToggleButton()}
           <a class="btn btn-primary" href="#/items/new">＋ 新增收藏</a>
         </div>
       </div>
@@ -746,7 +732,6 @@ function renderItemsShell() {
       </div>
       <div class="page-actions">
         <button class="btn btn-ghost" type="button" onclick="openBulkRename()">批量修改</button>
-        ${amountToggleButton()}
         <a class="btn btn-primary" href="#/items/new">＋ 新增收藏</a>
       </div>
     </div>
@@ -1334,7 +1319,6 @@ async function renderDetail(id, options = {}) {
         </div>
         <div class="page-actions">
           <button class="btn btn-primary" onclick="openPaymentModal(${item.id}, null)">＋ 添加款项</button>
-          ${amountToggleButton()}
           <a class="btn btn-ghost" href="#/items/${item.id}/edit">编辑资料</a>
           <button class="btn btn-danger" onclick="deleteItem(${item.id})">删除</button>
         </div>
@@ -1787,6 +1771,12 @@ async function renderItemForm(id) {
           <div class="field"><label id="full-date-label">实付日期</label><input name="fullDate" type="date" value="${h(draft?.fullDate || '')}"><div class="field-hint">默认跟下单日期，可手动修改</div></div>
           <div class="field span-2"><label>款项说明（可选）</label><input name="fullNote" type="text" value="${h(draft?.fullNote || '')}" placeholder="例如：现货全款"></div>
         </div>
+        <div class="form-section-sub" style="margin-top:18px;margin-bottom:10px">邮费（可选）<span class="small muted"> · 币种跟随上方首笔款项</span></div>
+        <div class="form-grid" id="pay-shipping">
+          <div class="field"><label>邮费金额</label><input name="shippingAmount" type="number" step="0.01" min="0" value="${h(draft?.shippingAmount || '')}" placeholder="0.00"><div class="field-hint">留空则不创建邮费款项</div></div>
+          <div class="field"><label>邮费付款状态</label><select name="shippingStatus" id="shipping-status"><option value="unpaid"${draft?.shippingStatus === 'paid' ? '' : ' selected'}>未支付</option><option value="paid"${draft?.shippingStatus === 'paid' ? ' selected' : ''}>已支付</option></select></div>
+          <div class="field"><label id="shipping-date-label">邮费应付日期</label><input name="shippingDate" type="date" value="${h(draft?.shippingDate || '')}"><div class="field-hint">默认跟随尾款/全款日期，可手动修改</div></div>
+        </div>
       </section>` : ''}
 
       <div class="form-actions">
@@ -1829,6 +1819,42 @@ async function renderItemForm(id) {
   let fullDateAuto = draft ? draft.fullDateAuto !== false : true;
   let balanceDueAuto = draft ? draft.balanceDueAuto !== false : true;
   let balancePaidAuto = draft ? draft.balancePaidAuto !== false : true;
+  const shippingAmountInput = form.elements.shippingAmount;
+  const shippingStatusInput = form.elements.shippingStatus;
+  const shippingDateInput = form.elements.shippingDate;
+  const shippingDateLabel = document.getElementById('shipping-date-label');
+  let shippingDateAuto = draft ? draft.shippingDateAuto !== false : true;
+  const autoShippingDate = () => {
+    const orderDate = orderDateInput?.value || todayStr();
+    const instock = purchaseTypeInput?.value === 'instock';
+    const shippingPaid = shippingStatusInput?.value === 'paid';
+    if (instock) {
+      const full = num(form.elements.fullAmount?.value);
+      const fs = form.elements.fullStatus?.value || 'paid';
+      const fd = form.elements.fullDate?.value || orderDate;
+      if (shippingPaid) return full > 0 && fs === 'paid' ? fd : orderDate;
+      return full > 0 && fs === 'unpaid' ? fd : orderDate;
+    }
+    const deposit = num(form.elements.depositAmount?.value);
+    const balance = num(form.elements.balanceAmount?.value);
+    const bStatus = balanceStatusInput?.value || 'unpaid';
+    if (shippingPaid) {
+      if (balance > 0 && bStatus === 'paid') return balancePaidInput?.value || orderDate;
+      if (deposit > 0) return orderDate;
+      return orderDate;
+    }
+    if (balance > 0 && bStatus === 'unpaid') return balanceDueInput?.value || orderDate;
+    if (deposit > 0) return orderDate;
+    return orderDate;
+  };
+  const syncShippingDate = () => {
+    if (!shippingDateInput) return;
+    if (shippingDateLabel) {
+      shippingDateLabel.textContent = shippingStatusInput?.value === 'paid' ? '邮费实付日期' : '邮费应付日期';
+    }
+    if (!shippingDateAuto) return;
+    shippingDateInput.value = num(shippingAmountInput?.value) > 0 ? autoShippingDate() : '';
+  };
   const autoBalanceDueDate = () => {
     if (!statusInput) return '';
     if (statusInput.value === 'arrived' && actualShipInput?.value) return actualShipInput.value;
@@ -1862,6 +1888,7 @@ async function renderItemForm(id) {
     if (balancePaidField) balancePaidField.style.display = paid ? '' : 'none';
     if (paid) syncBalancePaid();
     else syncBalanceDue();
+    syncShippingDate();
   };
   const syncFullDateFromOrder = () => {
     if (!fullDateInput || !purchaseTypeInput || purchaseTypeInput.value !== 'instock' || !fullDateAuto) return;
@@ -1901,13 +1928,14 @@ async function renderItemForm(id) {
         : '保存收藏品时一并记录定金和尾款；无定金时定金留空、只填尾款即可';
     }
     if (!instock) syncBalanceStatus();
+    syncShippingDate();
   };
   purchaseTypeInput?.addEventListener('change', () => syncPurchaseType(true));
   syncPurchaseType(false);
-  orderDateInput?.addEventListener('input', () => { syncFullDateFromOrder(); syncBalancePaid(); });
-  orderDateInput?.addEventListener('change', () => { syncFullDateFromOrder(); syncBalancePaid(); });
-  fullDateInput?.addEventListener('input', () => { fullDateAuto = false; });
-  fullDateInput?.addEventListener('change', () => { fullDateAuto = false; });
+  orderDateInput?.addEventListener('input', () => { syncFullDateFromOrder(); syncBalancePaid(); syncShippingDate(); });
+  orderDateInput?.addEventListener('change', () => { syncFullDateFromOrder(); syncBalancePaid(); syncShippingDate(); });
+  fullDateInput?.addEventListener('input', () => { fullDateAuto = false; syncShippingDate(); });
+  fullDateInput?.addEventListener('change', () => { fullDateAuto = false; syncShippingDate(); });
   [releaseInput, actualShipInput, statusInput].forEach((input) => {
     if (!input) return;
     input.addEventListener('input', syncBalanceStatus);
@@ -1915,10 +1943,22 @@ async function renderItemForm(id) {
   });
   balanceStatusInput?.addEventListener('input', syncBalanceStatus);
   balanceStatusInput?.addEventListener('change', syncBalanceStatus);
-  balanceDueInput?.addEventListener('input', () => { balanceDueAuto = false; });
-  balanceDueInput?.addEventListener('change', () => { balanceDueAuto = false; });
-  balancePaidInput?.addEventListener('input', () => { balancePaidAuto = false; });
-  balancePaidInput?.addEventListener('change', () => { balancePaidAuto = false; });
+  balanceDueInput?.addEventListener('input', () => { balanceDueAuto = false; syncShippingDate(); });
+  balanceDueInput?.addEventListener('change', () => { balanceDueAuto = false; syncShippingDate(); });
+  balancePaidInput?.addEventListener('input', () => { balancePaidAuto = false; syncShippingDate(); });
+  balancePaidInput?.addEventListener('change', () => { balancePaidAuto = false; syncShippingDate(); });
+  ['depositAmount', 'balanceAmount', 'fullAmount'].forEach((name) => {
+    const input = form.elements[name];
+    if (!input) return;
+    input.addEventListener('input', syncShippingDate);
+    input.addEventListener('change', syncShippingDate);
+  });
+  shippingAmountInput?.addEventListener('input', syncShippingDate);
+  shippingAmountInput?.addEventListener('change', syncShippingDate);
+  shippingStatusInput?.addEventListener('input', () => { shippingDateAuto = true; syncShippingDate(); });
+  shippingStatusInput?.addEventListener('change', () => { shippingDateAuto = true; syncShippingDate(); });
+  shippingDateInput?.addEventListener('input', () => { shippingDateAuto = false; });
+  shippingDateInput?.addEventListener('change', () => { shippingDateAuto = false; });
 
   const fullStatus = form.elements.fullStatus;
   const fullDate = form.elements.fullDate;
@@ -1930,6 +1970,7 @@ async function renderItemForm(id) {
     if (!fullDate.value) {
       fullDate.value = (purchaseTypeInput?.value === 'instock' && orderDateInput?.value) || todayStr();
     }
+    syncShippingDate();
   };
   fullStatus?.addEventListener('change', syncFullDate);
   syncFullDate();
@@ -1968,7 +2009,7 @@ async function renderItemForm(id) {
       } else {
         const created = await api('/api/items', { method: 'POST', body: data });
         state.itemDraft = null;
-        let added = 0;
+        const createdParts = [];
         let warning = '';
         try {
           if (data.purchaseType === 'instock') {
@@ -1991,7 +2032,7 @@ async function renderItemForm(id) {
                   note: fullNote,
                 },
               });
-              added++;
+              createdParts.push('全款');
             }
           } else {
             const deposit = num(form.elements.depositAmount?.value);
@@ -2011,7 +2052,7 @@ async function renderItemForm(id) {
                 method: 'POST',
                 body: { kind: 'deposit', label: '定金', amount: deposit, currency: paymentCurrency, status: 'paid', paidDate: depositPaidDate, note: paymentNote },
               });
-              added++;
+              createdParts.push('定金');
             }
             if (balance > 0) {
               await api(`/api/items/${created.id}/payments`, {
@@ -2027,15 +2068,38 @@ async function renderItemForm(id) {
                   note: paymentNote,
                 },
               });
-              added++;
+              createdParts.push('尾款');
             }
+          }
+          const shippingAmount = num(form.elements.shippingAmount?.value);
+          if (shippingAmount > 0) {
+            const shippingStatusValue = form.elements.shippingStatus?.value || 'unpaid';
+            const shippingCurrency = data.purchaseType === 'instock'
+              ? (form.elements.fullCurrency?.value || 'CNY')
+              : (form.elements.paymentCurrency?.value || 'CNY');
+            const shippingDateValue = shippingDateAuto
+              ? autoShippingDate()
+              : (form.elements.shippingDate?.value || '');
+            await api(`/api/items/${created.id}/payments`, {
+              method: 'POST',
+              body: {
+                kind: 'shipping',
+                label: '邮费',
+                amount: shippingAmount,
+                currency: shippingCurrency,
+                status: shippingStatusValue,
+                dueDate: shippingStatusValue === 'unpaid' ? shippingDateValue : '',
+                paidDate: shippingStatusValue === 'paid' ? shippingDateValue : '',
+                note: '',
+              },
+            });
+            createdParts.push('邮费');
           }
         } catch (payErr) {
           warning = payErr.message;
         }
         if (warning) toast('收藏品已创建，但首笔款项录入失败：' + warning, 'error');
-        else if (added === 2) toast('收藏品已创建，定金和尾款已记录');
-        else if (added === 1) toast(data.purchaseType === 'instock' ? '收藏品已创建，全款已记录' : '收藏品已创建，首笔款项已记录');
+        else if (createdParts.length) toast(`收藏品已创建，${createdParts.join('、')}已记录`);
         else toast('收藏品已创建，可以继续添加图片和款项');
         location.hash = '#/items/' + created.id;
       }
@@ -2053,6 +2117,7 @@ async function renderItemForm(id) {
       next.fullDateAuto = fullDateAuto;
       next.balanceDueAuto = balanceDueAuto;
       next.balancePaidAuto = balancePaidAuto;
+      next.shippingDateAuto = shippingDateAuto;
       state.itemDraft = next;
     };
     form.addEventListener('input', saveDraft);

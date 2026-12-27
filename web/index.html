@@ -26,15 +26,19 @@
         <a href="#/settings" data-nav="settings"><span class="nav-ico">⚙</span><span>设置</span></a>
       </nav>
       <div class="sidebar-foot">
-        <div id="side-outstanding" class="side-outstanding"><span>待付</span><strong>—</strong></div>
-        <button id="amount-toggle" class="amount-toggle" type="button" data-amount-toggle onclick="toggleAmountsHidden()" title="隐藏金额" aria-pressed="false">
-          <svg class="eye-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/>
-            <circle cx="12" cy="12" r="3"/>
-            <line class="eye-slash" x1="3" y1="3" x2="21" y2="21"/>
-          </svg>
-          <span data-amount-toggle-label>隐藏金额</span>
-        </button>
+        <div id="side-outstanding" class="side-outstanding">
+          <span class="side-label">
+            <span class="side-label-text">待付</span>
+            <button id="amount-toggle" class="amount-toggle" type="button" data-amount-toggle onclick="toggleAmountsHidden()" title="隐藏金额" aria-label="隐藏金额" aria-pressed="false">
+              <svg class="eye-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/>
+                <circle cx="12" cy="12" r="3"/>
+                <line class="eye-slash" x1="3" y1="3" x2="21" y2="21"/>
+              </svg>
+            </button>
+          </span>
+          <strong>—</strong>
+        </div>
         <div class="side-hint">数据保存在本机</div>
       </div>
     </aside>

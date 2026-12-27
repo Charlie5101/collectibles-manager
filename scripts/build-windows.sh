@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-VERSION="${VERSION:-1.2.20}"
+VERSION="${VERSION:-1.2.21}"
 CC="${CC:-x86_64-w64-mingw32-windres}"
 
 # Prefer an explicit GO, then PATH, then the toolchains installed for this project.
